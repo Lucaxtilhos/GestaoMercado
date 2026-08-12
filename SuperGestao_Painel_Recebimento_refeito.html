@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="SuperGestão — conferência e controle de recebimentos de supermercado">
+<title>SuperGestão — Recebimento</title>
+<style>
+:root{
+  --bg:#f5f7fb;--surface:#fff;--surface2:#f8fafc;--text:#172033;--muted:#64748b;
+  --primary:#2563eb;--primary-dark:#1d4ed8;--border:#dbe2ea;
+  --ok:#15803d;--ok-bg:#dcfce7;--warn:#b45309;--warn-bg:#fef3c7;
+  --danger:#b91c1c;--danger-bg:#fee2e2;--info-bg:#dbeafe;
+  --shadow:0 4px 18px rgba(15,23,42,.06);--radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid #93c5fd;outline-offset:2px
+}
+.app{min-height:100vh}
+.sidebar{
+  width:240px;background:#0f172a;color:#fff;padding:20px 14px;position:fixed;
+  inset:0 auto 0 0;z-index:20;display:flex;flex-direction:column
+}
+.brand{font-size:21px;font-weight:800;padding:6px 10px 24px}
+.brand span{color:#60a5fa}
+.nav-label{display:block;color:#64748b;padding:16px 10px 6px;text-transform:uppercase;font-size:10px;font-weight:800;letter-spacing:.08em}
+.nav button{
+  display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:#cbd5e1;
+  text-align:left;padding:11px 12px;border-radius:10px;margin:3px 0;font-weight:650
+}
+.nav button:hover{background:#1e293b;color:#fff}
+.nav button.active{background:#2563eb;color:#fff;box-shadow:0 5px 14px rgba(37,99,235,.25)}
+.sidebar-tools{margin-top:auto}
+.main{margin-left:240px;max-width:1580px;padding:28px 32px 50px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:24px}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--primary);font-weight:800;margin-bottom:3px}
+h1{font-size:30px;line-height:1.15;margin:0}
+.page-sub{margin:6px 0 0;color:var(--muted)}
+.btn{
+  border:1px solid transparent;border-radius:10px;padding:10px 14px;font-weight:750;
+  min-height:42px;transition:.15s
+}
+.primary{background:var(--primary);color:#fff}
+.primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.secondary{background:#fff;border-color:var(--border);color:var(--text)}
+.secondary:hover{background:var(--surface2)}
+.danger-btn{color:var(--danger);border-color:#fecaca;background:#fff}
+.mobile-menu{display:none}
+.page{display:none}
+.page.active{display:block}
+.section{margin-top:22px}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:11px}
+.section-head h2{font-size:18px;margin:0}
+.section-head p{font-size:13px;color:var(--muted);margin:3px 0 0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.kpi{padding:17px;position:relative;overflow:hidden}
+.kpi .topline{display:flex;justify-content:space-between;gap:12px}
+.kpi .label{font-size:12px;color:var(--muted);font-weight:700}
+.kpi .value{font-size:28px;font-weight:850;margin-top:7px;letter-spacing:-.02em}
+.kpi .hint{font-size:11px;color:var(--muted);margin-top:4px}
+.kpi .icon{font-size:22px}
+.kpi.warn{border-left:4px solid #f59e0b}
+.kpi.danger{border-left:4px solid #dc2626}
+.kpi.ok{border-left:4px solid #16a34a}
+.alert{
+  margin-top:18px;padding:14px 16px;border:1px solid #bfdbfe;background:#eff6ff;
+  border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:16px
+}
+.alert strong{display:block}.alert span{font-size:13px;color:#475569}
+.two-col{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.75fr);gap:18px}
+.card-pad{padding:18px}
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:720px;background:#fff}
+th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px;vertical-align:middle}
+th{background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.05em;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f8fbff}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.divergencia{background:var(--warn-bg);color:var(--warn)}
+.badge.recusado{background:var(--danger-bg);color:var(--danger)}
+.badge.neutral{background:#e2e8f0;color:#475569}
+.reason-list{display:grid;gap:9px}
+.reason-item{display:flex;align-items:center;justify-content:space-between;padding:11px;border:1px solid var(--border);border-radius:10px}
+.reason-item b{font-size:12px}
+.progress{height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--primary);width:0}
+.filters{
+  display:grid;grid-template-columns:minmax(230px,1.5fr) 1fr 1fr auto;gap:9px;margin-bottom:14px
+}
+.field label{display:block;font-size:12px;font-weight:750;margin-bottom:6px}
+input,select,textarea{
+  width:100%;border:1px solid var(--border);border-radius:9px;padding:10px 11px;
+  background:#fff;color:var(--text)
+}
+textarea{resize:vertical}
+.helper{font-size:11px;color:var(--muted);margin-top:4px}
+.empty{text-align:center;padding:34px;color:var(--muted)}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.summary-box{padding:15px;background:var(--surface2);border:1px solid var(--border);border-radius:11px}
+.summary-box .n{font-size:24px;font-weight:850}.summary-box .l{font-size:12px;color:var(--muted)}
+.modal{
+  display:none;position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:50;
+  align-items:center;justify-content:center;padding:18px
+}
+.modal.open{display:flex}
+.modal-box{
+  background:#fff;width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:18px;
+  box-shadow:0 25px 70px rgba(0,0,0,.22)
+}
+.modal-head{padding:20px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:14px}
+.modal-head h2{margin:0;font-size:20px}
+.modal-head p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.x{border:0;background:#f1f5f9;border-radius:8px;width:36px;height:36px}
+.form-body{padding:20px 22px}
+.form-section{margin-bottom:20px}
+.form-section h3{font-size:14px;margin:0 0 10px}
+.form-section .section-note{font-size:12px;color:var(--muted);margin:-5px 0 12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.full{grid-column:1/-1}
+.actions{padding:15px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:9px}
+.toast{
+  position:fixed;right:22px;bottom:22px;background:#0f172a;color:#fff;padding:12px 15px;
+  border-radius:10px;opacity:0;transform:translateY(10px);transition:.2s;z-index:70
+}
+.toast.show{opacity:1;transform:none}
+.muted{color:var(--muted)}
+.icon-btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 9px}
+.data-note{font-size:11px;color:var(--muted);margin-top:12px}
+@media(max-width:1100px){
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .two-col{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  .sidebar{position:sticky;top:0;width:100%;height:auto;padding:10px 12px}
+  .app{display:block}
+  .brand{padding:3px 8px 8px}
+  .nav{display:flex;overflow:auto;gap:3px}
+  .nav-label,.sidebar-tools{display:none}
+  .nav button{white-space:nowrap;width:auto;margin:0;padding:9px 11px}
+  .main{margin:0;padding:18px 14px 38px}
+  .topbar{align-items:stretch;flex-direction:column}
+  h1{font-size:25px}
+  .topbar>.btn{width:100%}
+  .cards{grid-template-columns:1fr 1fr;gap:9px}
+  .kpi{padding:13px}.kpi .value{font-size:23px}
+  .alert{align-items:flex-start;flex-direction:column}
+  .filters{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .full{grid-column:auto}
+  .summary-grid{grid-template-columns:1fr}
+}
+@media(max-width:430px){.cards{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <div class="brand">Super<span>Gestão</span></div>
+    <nav class="nav">
+      <button class="active" data-view="dashboard">📊 <span>Visão geral</span></button>
+      <button data-view="recebimentos">📦 <span>Recebimentos</span></button>
+      <button data-view="produtos">🧾 <span>Produtos</span></button>
+      <button data-view="relatorios">📈 <span>Relatórios</span></button>
+    </nav>
+    <div class="sidebar-tools">
+      <span class="nav-label">Ferramentas</span>
+      <div class="nav">
+        <button onclick="exportCSV()">⬇️ <span>Exportar CSV</span></button>
+        <button onclick="loadDemo()">✨ <span>Carregar exemplo</span></button>
+        <button onclick="clearAll()">🗑️ <span>Limpar dados</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Controle de recebimento</div>
+        <h1 id="pageTitle">Visão geral</h1>
+        <p class="page-sub" id="pageSub">Veja rapidamente o que precisa de atenção e registre uma nova conferência.</p>
+      </div>
+      <button class="btn primary" onclick="openModal()">＋ Novo recebimento</button>
+    </header>
+
+    <section id="dashboardView" class="page active">
+      <div class="cards">
+        <div class="card kpi ok"><div class="topline"><div><div class="label">QUANTIDADE RECEBIDA</div><div class="value" id="kpiReceived">0</div><div class="hint">unidades</div></div><div class="icon">📦</div></div></div>
+        <div class="card kpi warn"><div class="topline"><div><div class="label">DIVERGÊNCIAS</div><div class="value" id="kpiDiff">0</div><div class="hint">conferências com problema</div></div><div class="icon">⚠️</div></div></div>
+        <div class="card kpi danger"><div class="topline"><div><div class="label">RECUSADO</div><div class="value" id="kpiRejected">0</div><div class="hint">unidades recusadas</div></div><div class="icon">❌</div></div></div>
+        <div class="card kpi"><div class="topline"><div><div class="label">ÍNDICE DE DIVERGÊNCIA</div><div class="value" id="kpiIndex">0%</div><div class="hint">diferença entre pedido e recebido</div></div><div class="icon">📊</div></div></div>
+      </div>
+
+      <div class="alert" id="attentionAlert">
+        <div><strong>Sem alertas no momento.</strong><span>Registre recebimentos para acompanhar divergências.</span></div>
+        <button class="btn secondary" onclick="setView('recebimentos')">Ver recebimentos</button>
+      </div>
+
+      <div class="two-col section">
+        <div class="card card-pad">
+          <div class="section-head">
+            <div><h2>Últimos recebimentos</h2><p>As conferências mais recentes.</p></div>
+            <button class="btn secondary" onclick="setView('recebimentos')">Ver todos</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Produto</th><th>Fornecedor</th><th>Pedido</th><th>Recebido</th><th>Situação</th></tr></thead>
+              <tbody id="recentTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="section-head"><div><h2>Principais divergências</h2><p>Onde a conferência mais falha.</p></div></div>
+          <div id="reasonList" class="reason-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="recebimentosView" class="page">
+      <div class="section-head">
+        <div><h2>Conferências realizadas</h2><p>Pesquise, filtre e acompanhe cada recebimento.</p></div>
+      </div>
+      <div class="card card-pad">
+        <div class="filters">
+          <div class="field"><label for="search">Pesquisar</label><input id="search" placeholder="Produto, fornecedor ou NF..." oninput="renderRecebimentos()"></div>
+          <div class="field"><label for="statusFilter">Situação</label><select id="statusFilter" onchange="renderRecebimentos()"><option value="">Todas</option><option value="ok">OK</option><option value="divergencia">Divergência</option><option value="recusado">Recusado</option></select></div>
+          <div class="field"><label for="dateFilter">Data</label><input id="dateFilter" type="date" onchange="renderRecebimentos()"></div>
+          <button class="btn secondary" onclick="resetFilters()">Limpar filtros</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Data</th><th>Produto</th><th>Fornecedor</th><th>NF</th><th>Pedido</th><th>Recebido</th><th>Recusado</th><th>Situação</th><th>Ação</th></tr></thead>
+            <tbody id="allTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="produtosView" class="page">
+      <div class="section-head"><div><h2>Produtos</h2><p>Consolidação por produto e fornecedor.</p></div><span class="muted" id="productCount"></span></div>
+      <div class="card card-pad">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Produto</th><th>Fornecedor</th><th>Recebimentos</th><th>Qtd. pedida</th><th>Qtd. recebida</th><th>Diferença</th></tr></thead>
+            <tbody id="productTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="relatoriosView" class="page">
+      <div class="section-head"><div><h2>Relatórios</h2><p>Indicadores calculados a partir dos dados salvos neste navegador.</p></div></div>
+      <div class="summary-grid">
+        <div class="card summary-box"><div class="n" id="rTotal">0</div><div class="l">Recebimentos</div></div>
+        <div class="card summary-box"><div class="n" id="rOk">0</div><div class="l">Conferências OK</div></div>
+        <div class="card summary-box"><div class="n" id="rDiv">0</div><div class="l">Divergências</div></div>
+      </div>
+      <div class="two-col section">
+        <div class="card card-pad">
+          <div class="section-head"><div><h2>Resumo operacional</h2><p>Quantidade de registros por situação.</p></div></div>
+          <div id="reportSummary"></div>
+        </div>
+        <div class="card card-pad">
+          <div class="section-head"><div><h2>Taxa de atendimento</h2><p>Recebido em relação ao pedido.</p></div></div>
+          <div id="serviceRate" style="font-size:40px;font-weight:850">0%</div>
+          <div class="muted" style="font-size:12px">Quantidade recebida ÷ quantidade pedida</div>
+          <div class="progress"><i id="serviceBar"></i></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h2 id="modalTitle">Novo recebimento</h2><p>Preencha somente o necessário para registrar a conferência.</p></div>
+      <button class="x" aria-label="Fechar" onclick="closeModal()">✕</button>
+    </div>
+    <form id="form">
+      <div class="form-body">
+        <div class="form-section">
+          <h3>1. Identificação</h3>
+          <p class="section-note">Quem entregou e qual produto foi conferido?</p>
+          <div class="form-grid">
+            <div class="field"><label for="supplier">Fornecedor *</label><input id="supplier" name="supplier" required></div>
+            <div class="field"><label for="nf">Nota fiscal</label><input id="nf" name="nf" inputmode="numeric"></div>
+            <div class="field full"><label for="product">Produto *</label><input id="product" name="product" required></div>
+            <div class="field"><label for="date">Data *</label><input id="date" name="date" type="date" required></div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>2. Conferência de quantidade</h3>
+          <p class="section-note">Compare o pedido com o que efetivamente chegou.</p>
+          <div class="form-grid">
+            <div class="field"><label for="ordered">Quantidade pedida *</label><input id="ordered" name="ordered" type="number" min="0" step="0.01" required></div>
+            <div class="field"><label for="received">Quantidade recebida *</label><input id="received" name="received" type="number" min="0" step="0.01" required></div>
+            <div class="field"><label for="rejected">Quantidade recusada</label><input id="rejected" name="rejected" type="number" min="0" step="0.01" value="0"></div>
+            <div class="field"><label for="reason">Motivo da divergência</label><select id="reason" name="reason"><option value="">Nenhum</option><option>Quantidade diferente</option><option>Produto danificado</option><option>Produto errado</option><option>Validade inadequada</option><option>Preço divergente</option><option>Outro</option></select></div>
+          </div>
+        </div>
+
+        <div class="form-section" style="margin-bottom:0">
+          <h3>3. Observações</h3>
+          <div class="field"><label for="notes">Detalhes adicionais</label><textarea id="notes" name="notes" rows="3" placeholder="Ex.: faltaram 3 unidades; caixas amassadas..."></textarea></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn primary">Salvar recebimento</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const KEY='supergestao_recebimentos_v2';
+let data=JSON.parse(localStorage.getItem(KEY)||'[]');
+
+const today=()=>new Date().toISOString().slice(0,10);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));renderAll()}
+function money(n){return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})}
+function status(r){
+  if(Number(r.rejected)>0 && Number(r.received)===0) return ['recusado','Recusado'];
+  if(Number(r.received)!==Number(r.ordered) || Number(r.rejected)>0) return ['divergencia','Divergência'];
+  return ['ok','OK'];
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function fmtDate(s){if(!s)return '-';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+
+function renderAll(){renderKpis();renderRecent();renderRecebimentos();renderProdutos();renderRelatorio()}
+function renderKpis(){
+  const received=data.reduce((a,r)=>a+Number(r.received||0),0);
+  const rejected=data.reduce((a,r)=>a+Number(r.rejected||0),0);
+  const diffs=data.filter(r=>status(r)[0]!=='ok').length;
+  const ordered=data.reduce((a,r)=>a+Number(r.ordered||0),0);
+  document.getElementById('kpiReceived').textContent=money(received);
+  document.getElementById('kpiRejected').textContent=money(rejected);
+  document.getElementById('kpiDiff').textContent=diffs;
+  document.getElementById('kpiIndex').textContent=(ordered?((ordered-received)/ordered*100):0).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+
+  const alert=document.getElementById('attentionAlert');
+  if(diffs){
+    alert.innerHTML=`<div><strong>⚠️ ${diffs} conferência(s) precisam de atenção.</strong><span>Abra os recebimentos para verificar as divergências registradas.</span></div><button class="btn secondary" onclick="setView('recebimentos')">Revisar agora</button>`;
+  }else{
+    alert.innerHTML=`<div><strong>✓ Tudo certo por aqui.</strong><span>Nenhuma divergência registrada nos recebimentos atuais.</span></div><button class="btn secondary" onclick="openModal()">＋ Registrar recebimento</button>`;
+  }
+}
+function renderRecent(){
+  const arr=[...data].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  document.getElementById('recentTable').innerHTML=arr.length?arr.map(r=>{
+    const [c,l]=status(r);
+    return `<tr><td><strong>${esc(r.product)}</strong></td><td>${esc(r.supplier)}</td><td>${money(r.ordered)}</td><td>${money(r.received)}</td><td><span class="badge ${c}">${l}</span></td></tr>`;
+  }).join(''):`<tr><td colspan="5" class="empty">Nenhum recebimento cadastrado.<br><button class="btn primary" style="margin-top:10px" onclick="openModal()">＋ Primeiro recebimento</button></td></tr>`;
+}
+function row(r){
+  const [cls,label]=status(r);
+  return `<tr><td>${fmtDate(r.date)}</td><td><strong>${esc(r.product)}</strong></td><td>${esc(r.supplier)}</td><td>${esc(r.nf||'-')}</td><td>${money(r.ordered)}</td><td>${money(r.received)}</td><td>${money(r.rejected)}</td><td><span class="badge ${cls}">${label}</span></td><td><button class="icon-btn danger-btn" onclick="removeItem('${r.id}')" aria-label="Excluir ${esc(r.product)}">Excluir</button></td></tr>`;
+}
+function renderRecebimentos(){
+  const q=(document.getElementById('search')?.value||'').toLowerCase();
+  const st=document.getElementById('statusFilter')?.value||'';
+  const dt=document.getElementById('dateFilter')?.value||'';
+  const arr=data.filter(r=>(!q||[r.product,r.supplier,r.nf].some(x=>String(x||'').toLowerCase().includes(q)))&&(!st||status(r)[0]===st)&&(!dt||r.date===dt)).sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('allTable').innerHTML=arr.length?arr.map(row).join(''):`<tr><td colspan="9" class="empty">Nenhum registro encontrado com esses filtros.</td></tr>`;
+}
+function renderProdutos(){
+  const map={};
+  data.forEach(r=>{
+    const k=r.product+'|'+r.supplier;
+    if(!map[k])map[k]={product:r.product,supplier:r.supplier,n:0,o:0,rec:0};
+    map[k].n++;map[k].o+=+r.ordered;map[k].rec+=+r.received;
+  });
+  const arr=Object.values(map);
+  document.getElementById('productCount').textContent=arr.length+' produto(s)';
+  document.getElementById('productTable').innerHTML=arr.length?arr.map(x=>`<tr><td><strong>${esc(x.product)}</strong></td><td>${esc(x.supplier)}</td><td>${x.n}</td><td>${money(x.o)}</td><td>${money(x.rec)}</td><td>${money(x.o-x.rec)}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">Nenhum produto registrado.</td></tr>`;
+}
+function renderRelatorio(){
+  const total=data.length,ok=data.filter(r=>status(r)[0]==='ok').length,div=data.filter(r=>status(r)[0]==='divergencia').length,rec=data.filter(r=>status(r)[0]==='recusado').length;
+  document.getElementById('rTotal').textContent=total;
+  document.getElementById('rOk').textContent=ok;
+  document.getElementById('rDiv').textContent=div;
+  document.getElementById('reportSummary').innerHTML=`<p><b>Recebimentos:</b> ${total}</p><p><b>Conferências OK:</b> ${ok}</p><p><b>Divergências:</b> ${div}</p><p><b>Recusas:</b> ${rec}</p>`;
+  const o=data.reduce((a,r)=>a+ +r.ordered,0),rr=data.reduce((a,r)=>a+ +r.received,0),rate=o?rr/o*100:0;
+  document.getElementById('serviceRate').textContent=rate.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+  document.getElementById('serviceBar').style.width=Math.min(rate,100)+'%';
+  const reasons={};data.filter(r=>r.reason).forEach(r=>reasons[r.reason]=(reasons[r.reason]||0)+1);
+  const list=Object.entries(reasons).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('reasonList').innerHTML=list.length?list.map(([k,v])=>`<div class="reason-item"><span>${esc(k)}</span><b>${v}</b></div>`).join(''):'<div class="empty">Sem divergências registradas.</div>';
+}
+function openModal(){
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('date').value=today();
+  document.getElementById('supplier').focus();
+}
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+  document.getElementById('form').reset();
+}
+document.getElementById('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=new FormData(e.target),r=Object.fromEntries(f.entries());
+  r.id=Date.now().toString();r.ordered=+r.ordered;r.received=+r.received;r.rejected=+r.rejected;
+  if(r.received>r.ordered && !r.reason) r.reason='Quantidade diferente';
+  data.push(r);save();closeModal();toast('Recebimento salvo com sucesso!');
+});
+function removeItem(id){
+  if(confirm('Excluir este recebimento? Esta ação não pode ser desfeita.')){
+    data=data.filter(x=>x.id!==id);save();toast('Registro excluído.');
+  }
+}
+function resetFilters(){
+  document.getElementById('search').value='';
+  document.getElementById('statusFilter').value='';
+  document.getElementById('dateFilter').value='';
+  renderRecebimentos();
+}
+function setView(v){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById(v+'View').classList.add('active');
+  document.querySelectorAll('.nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  const titles={
+    dashboard:['Visão geral','Veja rapidamente o que precisa de atenção e registre uma nova conferência.'],
+    recebimentos:['Recebimentos','Pesquise, filtre e acompanhe cada conferência realizada.'],
+    produtos:['Produtos','Veja o histórico consolidado por produto e fornecedor.'],
+    relatorios:['Relatórios','Acompanhe os principais indicadores dos dados armazenados.']
+  };
+  document.getElementById('pageTitle').textContent=titles[v][0];
+  document.getElementById('pageSub').textContent=titles[v][1];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.nav button[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+function exportCSV(){
+  if(!data.length){toast('Não há dados para exportar.');return}
+  const headers=['Data','Fornecedor','NF','Produto','Pedido','Recebido','Recusado','Motivo','Observações','Situação'];
+  const lines=[headers,...data.map(r=>[r.date,r.supplier,r.nf,r.product,r.ordered,r.received,r.rejected,r.reason,r.notes,status(r)[1]])]
+    .map(a=>a.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(';'));
+  const blob=new Blob(["\ufeff"+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='recebimentos.csv';a.click();URL.revokeObjectURL(url);toast('CSV exportado!');
+}
+function loadDemo(){
+  data=[
+    {id:'1',date:today(),supplier:'Distribuidora Sul',nf:'10293',product:'Arroz 5kg',ordered:50,received:50,rejected:0,reason:'',notes:''},
+    {id:'2',date:today(),supplier:'Alimentos Brasil',nf:'8871',product:'Feijão 1kg',ordered:40,received:37,rejected:0,reason:'Quantidade diferente',notes:'Faltaram 3 unidades.'},
+    {id:'3',date:today(),supplier:'Óleos & Cia',nf:'4412',product:'Óleo 900ml',ordered:30,received:27,rejected:3,reason:'Produto danificado',notes:'Embalagens amassadas.'},
+    {id:'4',date:today(),supplier:'Distribuidora Sul',nf:'10294',product:'Leite 1L',ordered:80,received:80,rejected:0,reason:'',notes:''}
+  ];
+  save();toast('Dados de exemplo carregados.');
+}
+function clearAll(){
+  if(confirm('Apagar todos os registros salvos neste navegador?')){
+    data=[];save();toast('Dados apagados.');
+  }
+}
+renderAll();
+</script>
+</body>
+</html>
